@@ -39,14 +39,16 @@ test('laporan bulanan menampilkan data dan total tanpa kolom keterangan/petugas'
 
   assert.match(html, /Periode: Agustus 2026/);
   assert.match(html, /10\/08\/2026/);
-  assert.match(html, /12\.50/);
+  assert.match(html, /<td class="number">13<\/td>/);
+  assert.match(html, /<td class="number">8<\/td>/);
   assert.match(html, /TOTAL BULAN AGUSTUS 2026/);
-  assert.match(html, /20\.00/);
+  assert.match(html, /<td class="number">20<\/td>/);
   assert.match(html, /Kepala &lt;Unit&gt;/);
   assert.match(html, /NIP\. 123/);
   assert.match(html, /Kupang, 21 Agustus 2026/);
   assert.doesNotMatch(html, /Keterangan|Petugas/);
   assert.doesNotMatch(html, /rutin|A &amp; B/);
+  assert.doesNotMatch(html, /\.\d{2}/);
 });
 
 test('laporan tahunan menampilkan rincian, subtotal bulan, dan total tahun', () => {
@@ -66,10 +68,9 @@ test('laporan tahunan menampilkan rincian, subtotal bulan, dan total tahun', () 
   assert.match(html, /Subtotal Januari 2026/);
   assert.match(html, /Subtotal Februari 2026/);
   assert.match(html, /TOTAL TAHUN 2026/);
-  assert.match(html, /15\.00/);
-  assert.match(html, /18\.00/);
-  assert.ok(html.indexOf('10.00') < html.indexOf('15.00'));
-  assert.ok(html.indexOf('15.00') < html.indexOf('18.00'));
+  assert.match(html, /<td class="number">15<\/td>/);
+  assert.match(html, /<td class="number">18<\/td>/);
+  assert.ok(html.indexOf('>15<') < html.indexOf('>18<'));
 });
 
 test('template cetak menolak periode tidak valid', () => {

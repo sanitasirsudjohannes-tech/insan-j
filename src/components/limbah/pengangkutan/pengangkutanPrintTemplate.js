@@ -17,7 +17,7 @@ const toKg = (value) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const formatKg = (value) => value.toFixed(2);
+const formatKg = (value) => String(Math.round(value));
 
 const renderRow = (item, index) => {
   const amount = toKg(item.jumlah_kg);
