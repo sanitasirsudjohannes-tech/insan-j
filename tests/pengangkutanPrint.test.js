@@ -26,7 +26,7 @@ test('rentang periode bulanan dan tahunan pengangkutan valid', () => {
   assert.equal(getPengangkutanPeriodLabel('year', '2026'), 'Tahun 2026');
 });
 
-test('laporan bulanan menampilkan data, total, dan escape HTML', () => {
+test('laporan bulanan menampilkan data dan total tanpa kolom keterangan/petugas', () => {
   const html = buildPengangkutanPrintHTML([
     { tanggal: '2026-08-10', jumlah_kg: '12.5', keterangan: '<b>rutin</b>', petugas: 'A & B' },
     { tanggal: '2026-08-20', jumlah_kg: 7.5, keterangan: '', petugas: 'C' },
@@ -40,14 +40,13 @@ test('laporan bulanan menampilkan data, total, dan escape HTML', () => {
   assert.match(html, /Periode: Agustus 2026/);
   assert.match(html, /10\/08\/2026/);
   assert.match(html, /12\.50/);
-  assert.match(html, /&lt;b&gt;rutin&lt;\/b&gt;/);
-  assert.match(html, /A &amp; B/);
   assert.match(html, /TOTAL BULAN AGUSTUS 2026/);
   assert.match(html, /20\.00/);
   assert.match(html, /Kepala &lt;Unit&gt;/);
   assert.match(html, /NIP\. 123/);
   assert.match(html, /Kupang, 21 Agustus 2026/);
-  assert.doesNotMatch(html, /<b>rutin<\/b>/);
+  assert.doesNotMatch(html, /Keterangan|Petugas/);
+  assert.doesNotMatch(html, /rutin|A &amp; B/);
 });
 
 test('laporan tahunan menampilkan rincian, subtotal bulan, dan total tahun', () => {

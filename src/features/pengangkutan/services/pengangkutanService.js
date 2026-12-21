@@ -73,7 +73,7 @@ export function fetchPengangkutanForReport({ mode, period }) {
   if (!range) return Promise.reject(new Error('Periode laporan pengangkutan tidak valid.'));
   return fetchAllSupabaseRows(() => supabase
     .from('pengangkutan_limbah')
-    .select('id, tanggal, jumlah_kg, keterangan, petugas')
+    .select('id, tanggal, jumlah_kg')
     .gte('tanggal', range.start)
     .lte('tanggal', range.end)
     .order('tanggal', { ascending: true })

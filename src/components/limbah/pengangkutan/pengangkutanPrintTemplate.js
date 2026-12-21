@@ -25,8 +25,6 @@ const renderRow = (item, index) => {
     <td class="center">${index + 1}</td>
     <td class="center nowrap">${formatDate(item.tanggal)}</td>
     <td class="number">${formatKg(amount)}</td>
-    <td class="text">${escapeHTML(item.keterangan || '-')}</td>
-    <td class="text">${escapeHTML(item.petugas || '-')}</td>
   </tr>`;
 };
 
@@ -65,12 +63,11 @@ export function buildPengangkutanPrintHTML(printData, { mode = 'month', period, 
       const monthLabel = getMonthHeading(key);
       const subtotal = entries.reduce((sum, entry) => sum + toKg(entry.item.jumlah_kg), 0);
       grandTotal += subtotal;
-      bodyRows += `<tr class="month-heading"><td colspan="5">${escapeHTML(monthLabel)}</td></tr>`;
+      bodyRows += `<tr class="month-heading"><td colspan="3">${escapeHTML(monthLabel)}</td></tr>`;
       bodyRows += entries.map(entry => renderRow(entry.item, entry.index)).join('');
       bodyRows += `<tr class="subtotal">
         <td colspan="2" class="center">Subtotal ${escapeHTML(monthLabel)}</td>
         <td class="number">${formatKg(subtotal)}</td>
-        <td colspan="2"></td>
       </tr>`;
     });
   } else {
@@ -104,19 +101,16 @@ table{page-break-inside:auto}tr{page-break-inside:avoid}thead{display:table-head
 <table>
   <thead>
     <tr>
-      <th style="width:40px">No.</th>
-      <th style="width:95px">Tanggal</th>
-      <th style="width:120px">Jumlah Diangkut (Kg)</th>
-      <th>Keterangan</th>
-      <th style="width:130px">Petugas</th>
+      <th style="width:50px">No.</th>
+      <th style="width:130px">Tanggal</th>
+      <th>Jumlah Diangkut (Kg)</th>
     </tr>
   </thead>
-  <tbody>${bodyRows || '<tr><td colspan="5" class="center">Tidak ada data pada periode ini.</td></tr>'}</tbody>
+  <tbody>${bodyRows || '<tr><td colspan="3" class="center">Tidak ada data pada periode ini.</td></tr>'}</tbody>
   <tfoot>
     <tr class="totals">
       <td colspan="2" class="center">${escapeHTML(totalLabel)}</td>
       <td class="number">${formatKg(grandTotal)}</td>
-      <td colspan="2"></td>
     </tr>
   </tfoot>
 </table>
