@@ -9,6 +9,7 @@ import PengangkutanTable from '../components/limbah/pengangkutan/PengangkutanTab
 import usePengangkutanData from '../features/pengangkutan/hooks/usePengangkutanData';
 import usePengangkutanExcel from '../features/pengangkutan/hooks/usePengangkutanExcel';
 import usePengangkutanMutations from '../features/pengangkutan/hooks/usePengangkutanMutations';
+import usePengangkutanPrint from '../features/pengangkutan/hooks/usePengangkutanPrint';
 
 const MySwal = withReactContent(Swal);
 
@@ -25,6 +26,7 @@ export default function PengangkutanLimbah() {
     const {
       importRef, importing, handleExport, handleImportFile, handleDownloadTemplate
     } = usePengangkutanExcel({ user, fetchData, alert: MySwal });
+    const { isPrinting, handlePrint } = usePengangkutanPrint({ alert: MySwal, filterMonth });
 
     return (
         <AppLayout title="Pengangkutan Limbah Padat">
@@ -60,6 +62,8 @@ export default function PengangkutanLimbah() {
                     handleEdit={handleEdit}
                     handleDelete={handleDelete}
                     syncOfflineQueue={syncOfflineQueue}
+                    onPrint={handlePrint}
+                    isPrinting={isPrinting}
                 />
             </div>
         </AppLayout>

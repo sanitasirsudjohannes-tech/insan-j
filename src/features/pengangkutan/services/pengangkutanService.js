@@ -1,6 +1,7 @@
 import { supabase } from '../../../lib/supabase';
 import { fetchAllSupabaseRows } from '../../../lib/supabasePagination';
 import { insertImportRowsAtomically } from '../../../lib/excelImport';
+import { getPengangkutanPeriodRange } from '../../../lib/limbah/pengangkutanPeriod';
 
 export const getMonthRange = (monthValue) => {
   if (!monthValue) return null;
@@ -61,6 +62,18 @@ export function fetchPengangkutanForExport(monthValue) {
   return fetchAllSupabaseRows(() => supabase
     .from('pengangkutan_limbah')
     .select('tanggal, jumlah_kg, keterangan, petugas')
+    .gte('tanggal', range.start)
+    .lte('tanggal', range.end)
+    .order('tanggal', { ascending: true })
+    .order('id', { ascending: true }));
+}
+
+export function fetchPengangkutanForReport({ mode, period }) {
+  const range = getPengangkutanPeriodRange(mode, period);
+  if (!range) return Promise.reject(new Error('Periode laporan pengangkutan tidak valid.'));
+  return fetchAllSupabaseRows(() => supabase
+    .from('pengangkutan_limbah')
+    .select('id, tanggal, jumlah_kg, keterangan, petugas')
     .gte('tanggal', range.start)
     .lte('tanggal', range.end)
     .order('tanggal', { ascending: true })

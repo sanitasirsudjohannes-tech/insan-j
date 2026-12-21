@@ -18,7 +18,7 @@ const formatDate = (value) => new Date(value).toLocaleDateString('id-ID', {
 export default function PengangkutanTable({
   data, loading, totalData, filterMonth, setFilterMonth, page, setPage,
   itemsPerPage, totalPages, totalOfflineCount, handleEdit, handleDelete,
-  syncOfflineQueue
+  syncOfflineQueue, onPrint, isPrinting
 }) {
   const [showFilter, setShowFilter] = useState(false);
   const offlineCount = typeof totalOfflineCount === 'number'
@@ -63,10 +63,18 @@ export default function PengangkutanTable({
           <i className="fas fa-table shrink-0" /><span className="truncate">Riwayat Pengangkutan</span>
           <span className="text-[11px] font-normal text-slate-300 shrink-0">({totalData})</span>
         </h2>
-        <button type="button" onClick={() => setShowFilter(true)} className={'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition shrink-0 ' + (filterMonth ? 'bg-orange-500 hover:bg-orange-600 text-white' : 'bg-white/10 hover:bg-white/20 text-white border border-white/20')}>
-          <i className="fas fa-filter" />Filter
-          {filterMonth && <span className="bg-white text-orange-700 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">1</span>}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button type="button" onClick={() => setShowFilter(true)} className={'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition shrink-0 ' + (filterMonth ? 'bg-orange-500 hover:bg-orange-600 text-white' : 'bg-white/10 hover:bg-white/20 text-white border border-white/20')}>
+            <i className="fas fa-filter" />Filter
+            {filterMonth && <span className="bg-white text-orange-700 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">1</span>}
+          </button>
+          {onPrint && (
+            <button type="button" onClick={onPrint} disabled={isPrinting} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition shrink-0 bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-60 disabled:cursor-not-allowed">
+              <i className={`fas ${isPrinting ? 'fa-spinner fa-spin' : 'fa-print'}`} />
+              {isPrinting ? 'Menyiapkan...' : 'Cetak'}
+            </button>
+          )}
+        </div>
       </div>
 
       {filterMonth && (
