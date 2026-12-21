@@ -1,3 +1,5 @@
+import { OFFICER_INTENTS } from '../parsers/operationalIntents.js';
+
 const INTENT_LABELS = {
   waste_summary: 'Ringkasan limbah', analysis: 'Analisis limbah', remaining: 'Sisa limbah', opening_balance: 'Sisa awal',
   available_total: 'Limbah tersedia', generated: 'Timbulan', transported: 'Pengangkutan', transport_dates: 'Tanggal pengangkutan',
@@ -15,7 +17,9 @@ const INTENT_LABELS = {
   daily_review: 'Ringkasan pemeriksaan harian',
   calculation_help: 'Cara perhitungan', source_records: 'Catatan sumber',
   day_extremes: 'Timbulan tertinggi dan terendah', transport_vs_generated: 'Pengangkutan dibanding timbulan', transport_vs_available: 'Pengangkutan dibanding limbah tersedia',
-  input_officers: 'Petugas input ruangan', room_input_history: 'Riwayat jumlah ruangan',
+  input_officers: 'Petugas input ruangan', officer_count: 'Jumlah petugas input', officer_ranking: 'Petugas input terbanyak',
+  officer_detail: 'Rincian petugas', officer_last_input: 'Input petugas terakhir', officer_presence: 'Kehadiran input petugas',
+  room_input_history: 'Riwayat jumlah ruangan',
   fewest_room_inputs: 'Input ruangan paling sedikit', room_record_days: 'Hari tercatat ruangan',
   exact_duplicates: 'Kemungkinan catatan identik', negative_records: 'Nilai negatif',
   zero_rooms: 'Catatan ruangan nol', unknown_rooms: 'Nama ruangan tidak resmi',
@@ -27,7 +31,7 @@ const INTENT_LABELS = {
 
 const TRANSPORT_INTENTS = new Set(['transported', 'transport_dates', 'last_transport', 'transport_gap', 'transport_count', 'average_transport', 'transport_coverage']);
 const RECAP_INTENTS = new Set(['waste_summary', 'analysis', 'remaining', 'opening_balance', 'available_total', 'comparison', 'peak_month', 'peak_week']);
-const ROOM_DATA_INTENTS = new Set(['room_input_count', 'room_input_comparison', 'missing_rooms', 'duplicate_data', 'input_officers', 'room_input_history', 'fewest_room_inputs', 'room_record_days', 'exact_duplicates', 'zero_rooms', 'unknown_rooms', 'missing_officers', 'room_outliers']);
+const ROOM_DATA_INTENTS = new Set(['room_input_count', 'room_input_comparison', 'missing_rooms', 'duplicate_data', 'input_officers', 'officer_count', 'officer_ranking', 'officer_detail', 'officer_last_input', 'officer_presence', 'room_input_history', 'fewest_room_inputs', 'room_record_days', 'exact_duplicates', 'zero_rooms', 'unknown_rooms', 'missing_officers', 'room_outliers']);
 
 export function buildQuestionUnderstanding(parsed) {
   if (!parsed?.intent || !parsed?.period) return null;
@@ -83,6 +87,15 @@ function extractTwoRoomDates(text) {
 export function findQuestionClarification(question, parsed) {
   const text = String(question || '');
   if (parsed?.conversationClarification) return { text: parsed.conversationClarification };
+  if (OFFICER_INTENTS.has(parsed?.intent) && parsed.explicitPeriod === false && parsed.period?.scope !== 'day') {
+    return {
+      text: 'Petugas penginput dapat berbeda setiap hari. Sebutkan tanggal yang ingin diperiksa.',
+      actions: [
+        { label: 'Hari ini', question: 'Siapa petugas hari ini?' },
+        { label: 'Kemarin', question: 'Siapa petugas kemarin?' },
+      ],
+    };
+  }
   if (parsed?.intent === 'daily_review' && parsed.period?.scope !== 'day') return { text: 'Ringkasan harian memerlukan satu tanggal. Sebutkan tanggal atau pilih hari ini.', actions: [{ label: 'Hari ini', question: 'Ringkasan pemeriksaan harian hari ini' }] };
   if (parsed?.needsDifferenceSubject) {
     return { text: 'Selisih yang dimaksud timbulan, pengangkutan, atau sisa limbah? Sebutkan objek dan dua periode agar pemeriksaan sesuai.' };

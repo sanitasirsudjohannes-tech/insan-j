@@ -57,6 +57,35 @@ const compareOfficers = (a, b) => {
   return a.name.localeCompare(b.name, 'id-ID');
 };
 
+const normalizeOfficerKey = value => normalizeOfficerName(value).toLocaleLowerCase('id-ID');
+
+export function listOfficerNames(entries = []) {
+  const names = new Map();
+  entries.forEach(entry => {
+    const name = normalizeOfficerName(entry?.petugas);
+    if (!name) return;
+    const key = normalizeOfficerKey(name);
+    if (!names.has(key)) names.set(key, name);
+  });
+  return Array.from(names.values()).sort((a, b) => a.localeCompare(b, 'id-ID', { sensitivity: 'base' }));
+}
+
+/**
+ * Mencocokkan nama yang disebut pengguna dengan nama petugas pada data.
+ * Cocok persis didahulukan, lalu awalan nama atau awal salah satu kata nama.
+ */
+export function findOfficerMatches(entries = [], candidate) {
+  const key = normalizeOfficerKey(candidate);
+  if (!key) return [];
+  const names = listOfficerNames(entries);
+  const exact = names.find(name => normalizeOfficerKey(name) === key);
+  if (exact) return [exact];
+  return names.filter(name => {
+    const normalized = normalizeOfficerKey(name);
+    return normalized.startsWith(key) || normalized.split(/\s+/).some(token => token.startsWith(key));
+  });
+}
+
 export function summarizeOfficerInputs(entries = []) {
   const groups = new Map();
 

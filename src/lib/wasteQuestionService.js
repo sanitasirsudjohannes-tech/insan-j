@@ -5,14 +5,16 @@ import { fetchDaftarRuangan, getCachedRuangan } from './api.js';
 import { findRoomCandidates, findFuzzyRoomCandidates, resolveKnownRoom, normalizeRoomName } from '../features/waste-chat/parsers/roomNameResolver.js';
 import { getOfflineQueue } from './offlineStorage.js';
 import { findQuestionClarification } from '../features/waste-chat/presentation/questionPresentation.js';
-import { OPERATIONAL_INTENTS } from '../features/waste-chat/parsers/operationalIntents.js';
+import { OPERATIONAL_INTENTS, OFFICER_INTENTS } from '../features/waste-chat/parsers/operationalIntents.js';
 import { buildSourceLink } from '../features/waste-chat/presentation/questionPresentation.js';
 import { fetchSharedCachedResource } from './databaseAggregations';
 import { normalizeConversationQuestion } from '../features/waste-chat/parsers/conversationMemory.js';
 import { isWaterQuestion } from '../features/water-chat/parsers/waterQuestionParser.js';
 import { answerWaterQuestion } from '../features/water-chat/services/answerWaterQuestion.js';
+import { fetchWasteInputsByRange } from '../features/rekap/services/officerInputService.js';
+import { findOfficerMatches, listOfficerNames } from '../features/rekap/domain/officerInputSummary.js';
 
-export async function answerWasteQuestion(question, { context = null, contextPeriod = null, fetchRecap = fetchMedicalWasteRecap, fetchRooms = fetchDaftarRuangan } = {}) {
+export async function answerWasteQuestion(question, { context = null, contextPeriod = null, fetchRecap = fetchMedicalWasteRecap, fetchRooms = fetchDaftarRuangan, fetchOfficers = fetchWasteInputsByRange } = {}) {
   const conversationContext = context || (contextPeriod ? { period: contextPeriod } : null);
   if (isWaterQuestion(question, conversationContext)) {
     return answerWaterQuestion(question, { context: conversationContext });
@@ -147,24 +149,54 @@ export async function answerWasteQuestion(question, { context = null, contextPer
       parameters: { start, end, ...options },
       tables: ['limbah_padat', 'limbah_ruangan', 'pengangkutan_limbah', 'ruangan'],
     });
+  const isOfficerQuestion = OFFICER_INTENTS.has(parsed.intent);
   const periodRecaps = comparisonPeriods
     ? await Promise.all(comparisonPeriods.map(period =>
       loadRecap(period.start, period.end, { ...recapOptions, includePrevious: false })
     ))
     : null;
-  const [recap, comparisonRecap] = periodRecaps
-    ? [periodRecaps.at(-1), periodRecaps[0]]
+  const [recap, comparisonRecap, officerInputs] = periodRecaps
+    ? [periodRecaps.at(-1), periodRecaps[0], null]
     : await Promise.all([
       loadRecap(parsed.period.start, parsed.period.end, recapOptions),
       isComparisonIntent && parsed.comparisonPeriod
         ? loadRecap(parsed.comparisonPeriod.start, parsed.comparisonPeriod.end, { ...recapOptions, includePrevious: false })
         : null,
+      isOfficerQuestion ? fetchOfficers(parsed.period.start, parsed.period.end) : null,
     ]);
   const pendingItems = typeof window === 'undefined'
     ? []
     : getOfflineQueue().filter(item => ['limbah_padat', 'limbah_ruangan', 'pengangkutan_limbah'].includes(item.table));
   const pendingCount = pendingItems.length;
-  const answer = buildWasteAnswer(parsed, recap, comparisonRecap, periodRecaps);
+  const answerRecap = isOfficerQuestion && Array.isArray(officerInputs)
+    ? { ...recap, officerInputs }
+    : recap;
+  const availableOfficerInputs = Array.isArray(officerInputs) ? officerInputs : [];
+  let answerParsed = parsed;
+  if (isOfficerQuestion && parsed.officerName) {
+    const roomKey = String(parsed.roomName || '').trim().toLocaleLowerCase('id-ID');
+    const scoped = roomKey
+      ? availableOfficerInputs.filter(entry => String(entry?.ruangan || '').trim().toLocaleLowerCase('id-ID') === roomKey)
+      : availableOfficerInputs;
+    const matches = findOfficerMatches(scoped, parsed.officerName);
+    if (matches.length !== 1) {
+      const names = listOfficerNames(scoped).slice(0, 6);
+      const scope = `${parsed.roomName ? ` pada ruangan ${parsed.roomName}` : ''} untuk ${parsed.period.label}`;
+      return {
+        text: matches.length
+          ? `Nama petugas “${parsed.officerName}” cocok dengan beberapa petugas${scope}. Pilih nama yang dimaksud.`
+          : `Petugas “${parsed.officerName}” tidak ditemukan${scope}.${names.length ? ' Periksa ejaan nama atau pilih petugas yang tercatat.' : ''}`,
+        clarification: true,
+        actions: names.map(name => ({
+          label: name,
+          question: `Rincian input petugas ${name}${parsed.roomName ? ` ruangan ${parsed.roomName}` : ''} ${parsed.period.label}`,
+        })),
+        understanding: { status: 'clarification', intent: 'Nama petugas', period: parsed.period.label },
+      };
+    }
+    answerParsed = { ...parsed, officerName: matches[0] };
+  }
+  const answer = buildWasteAnswer(answerParsed, answerRecap, comparisonRecap, periodRecaps);
   if (['room_input_count', 'room_input_comparison'].includes(parsed.intent)) {
     const requestedDates = new Set([parsed.period?.start, parsed.comparisonPeriod?.start].filter(Boolean));
     const pendingRoomCount = pendingItems.filter(item => {

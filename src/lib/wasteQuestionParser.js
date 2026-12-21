@@ -2,6 +2,8 @@ import { ALLOWED_INTENTS, MONTH_PATTERN, MONTHS, QUESTION_SUGGESTIONS, WASTE_TYP
 import { detectWasteIntent } from '../features/waste-chat/parsers/intentParser.js';
 import { cleanRoomCandidate, findRoomCandidates, resolveKnownRoom } from '../features/waste-chat/parsers/roomNameResolver.js';
 import { normalizeConversationQuestion, rememberPeriods } from '../features/waste-chat/parsers/conversationMemory.js';
+import { extractOfficerName } from '../features/waste-chat/parsers/officerNameParser.js';
+import { OFFICER_INTENTS } from '../features/waste-chat/parsers/operationalIntents.js';
 
 export { QUESTION_SUGGESTIONS, WASTE_TYPES };
 const iso = (year, month, day) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -276,7 +278,7 @@ export function parseWasteQuestion(question, context = null, knownRooms = []) {
     intent = type ? 'type_rooms' : 'top_rooms'; roomName = null;
   }
   if (/catatan\s+sumber|sumbernya/i.test(text)) intent = 'source_records';
-  if (['room_input_history', 'fewest_room_inputs', 'zero_rooms', 'unknown_rooms', 'exact_duplicates', 'input_officers'].includes(intent) && !resolveKnownRoom(text, knownRooms)) roomName = null;
+  if (['room_input_history', 'fewest_room_inputs', 'zero_rooms', 'unknown_rooms', 'exact_duplicates', ...OFFICER_INTENTS].includes(intent) && !resolveKnownRoom(text, knownRooms)) roomName = null;
   if (intent === 'generated_difference' && !resolveKnownRoom(text, knownRooms)) roomName = context?.roomName || null;
   if (intent === 'opening_balance' && /sisa.*tahun\s+sebelumnya.*(?:dibawa|tahun\s+ini)/i.test(text)) {
     const year = currentWita().year;
@@ -349,6 +351,9 @@ export function parseWasteQuestion(question, context = null, knownRooms = []) {
     intent = 'daily_review';
     if (!hasExplicitPeriod && !context?.period) period = extractPeriod('hari ini');
   }
+  const officerName = OFFICER_INTENTS.has(intent) ? extractOfficerName(text, knownRooms) : null;
+  if (intent === 'input_officers' && officerName) intent = 'officer_detail';
+  if (['officer_detail', 'officer_presence'].includes(intent) && !officerName) intent = 'input_officers';
   return {
     intent,
     period,
@@ -361,6 +366,8 @@ export function parseWasteQuestion(question, context = null, knownRooms = []) {
     requestedComparisonCount: explicitComparison?.requestedComparisonCount || null,
     tooManyComparisonMonths: Boolean(explicitComparison?.tooManyComparisonMonths),
     invalidPeriod,
+    explicitPeriod: hasExplicitPeriod,
+    officerName,
     type,
     types,
     roomName,

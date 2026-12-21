@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   MISSING_OFFICER_LABEL,
   OFFICER_SOURCES,
+  findOfficerMatches,
+  listOfficerNames,
   normalizeOfficerInput,
   summarizeOfficerInputs,
 } from '../src/features/rekap/domain/officerInputSummary.js';
@@ -121,4 +123,18 @@ test('ringkasan kosong memberi nilai nol', () => {
     totalKg: 0,
     missingOfficerCount: 0,
   });
+});
+
+test('nama petugas dicocokkan persis, awalan, atau awal kata dengan kapitalisasi bebas', () => {
+  const entries = [
+    { petugas: 'Sunarsih', ruangan: 'ICU' },
+    { petugas: 'Sunarsih Dewi', ruangan: 'IGD' },
+    { petugas: 'Ns. Budi', ruangan: 'ICU' },
+  ];
+  assert.deepEqual(listOfficerNames(entries), ['Ns. Budi', 'Sunarsih', 'Sunarsih Dewi']);
+  assert.deepEqual(findOfficerMatches(entries, 'sunarsih'), ['Sunarsih']);
+  assert.deepEqual(findOfficerMatches(entries, 'Sunar'), ['Sunarsih', 'Sunarsih Dewi']);
+  assert.deepEqual(findOfficerMatches(entries, 'Dewi'), ['Sunarsih Dewi']);
+  assert.deepEqual(findOfficerMatches(entries, 'budi'), ['Ns. Budi']);
+  assert.deepEqual(findOfficerMatches(entries, 'Tidak Ada'), []);
 });
